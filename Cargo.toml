@@ -1,21 +1,18 @@
 [workspace]
 resolver = "2"
-members = ["crates/*"]
+members = ["crates/forge-ir", "crates/forge-codegen", "crates/forge-x86_64", "crates/forge-aarch64"]
 
 [workspace.package]
 version = "0.2.2"
 edition = "2024"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/oneshell-sh/forge"
 
 [workspace.dependencies]
-forge-ir = { path = "crates/forge-ir" }
-forge-opt = { path = "crates/forge-opt" }
-forge-codegen = { path = "crates/forge-codegen" }
-forge-aarch64 = { path = "crates/forge-aarch64" }
-forge-x86_64 = { path = "crates/forge-x86_64" }
-forge-wasm = { path = "crates/forge-wasm" }
-forge-object = { path = "crates/forge-object" }
-forge = { path = "crates/forge" }
+forge-ir = { package = "osh-forge-ir", version = "0.2.2", path = "crates/forge-ir" }
+forge-codegen = { package = "osh-forge-codegen", version = "0.2.2", path = "crates/forge-codegen" }
+forge-aarch64 = { package = "osh-forge-aarch64", version = "0.2.2", path = "crates/forge-aarch64" }
+forge-x86_64 = { package = "osh-forge-x86_64", version = "0.2.2", path = "crates/forge-x86_64" }
 object = { version = "0.37", default-features = false, features = ["std", "write", "macho", "elf", "coff"] }
 rustc-hash = "2.1"
 smallvec = { version = "1.15", features = ["union", "const_generics"] }

@@ -1,9 +1,10 @@
 [package]
-name = "forge-aarch64"
-description = "AArch64 backend of Forge: instruction selection, ABI, encoding"
+name = "osh-forge-aarch64"
+description = "OneShell fork of Forge AArch64 backend (0xtlt/forge): instruction selection, ABI, and encoding"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [dependencies]
 forge-ir.workspace = true
