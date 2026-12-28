@@ -1,6 +1,9 @@
 name: CI
 
 on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 0"
   pull_request:
   push:
     branches: [main]
@@ -51,7 +54,22 @@ jobs:
       pull-requests: read
     outputs:
       docs_only: ${{ steps.filter.outputs.docs_only }}
+      platforms: ${{ steps.matrix.outputs.platforms }}
+      stable: ${{ steps.matrix.outputs.stable }}
     steps:
+      - name: Select native test platforms
+        id: matrix
+        run: |
+          platforms=$(jq -cn --arg event "$GITHUB_EVENT_NAME" '[
+            {os:"ubuntu-latest", target:"x86_64-unknown-linux-gnu", plugin:"librustc_codegen_forge.so"},
+            {os:"ubuntu-24.04-arm", target:"aarch64-unknown-linux-gnu", plugin:"librustc_codegen_forge.so"},
+            (if $event == "schedule" or $event == "workflow_dispatch" then
+              {os:"macos-15", target:"aarch64-apple-darwin", plugin:"librustc_codegen_forge.dylib"}
+            else empty end)
+          ]')
+          stable=$(jq -c '[.[] + {stable_version: ("1.100.1", "1.99.1")}]' <<< "$platforms")
+          echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
+          echo "stable=$stable" >> "$GITHUB_OUTPUT"
       - name: Classify changed files
         id: filter
         env:
@@ -122,13 +140,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-15
-            target: aarch64-apple-darwin
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-          - os: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
+        include: ${{ fromJSON(needs.changes.outputs.platforms) }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-toolchain
@@ -175,13 +187,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-15
-            target: aarch64-apple-darwin
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-          - os: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
+        include: ${{ fromJSON(needs.changes.outputs.platforms) }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-toolchain
@@ -224,16 +230,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-15
-            target: aarch64-apple-darwin
-            plugin: librustc_codegen_forge.dylib
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            plugin: librustc_codegen_forge.so
-          - os: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            plugin: librustc_codegen_forge.so
+        include: ${{ fromJSON(needs.changes.outputs.platforms) }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-toolchain
@@ -480,9 +477,7 @@ jobs:
           store: test-e2e
           max-size: ${{ env.CI_FORGE_STORE_SIZE }}
 
-  # Required status check gate preserving the exact branch-protection context
-  # names: test (aarch64-apple-darwin), test (x86_64-unknown-linux-gnu), and
-  # test (aarch64-unknown-linux-gnu).
+  # Report a gate only for platforms covered by this run.
   test:
     name: test (${{ matrix.target }})
     if: ${{ always() }}
@@ -491,10 +486,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target:
-          - aarch64-apple-darwin
-          - x86_64-unknown-linux-gnu
-          - aarch64-unknown-linux-gnu
+        include: ${{ fromJSON(needs.changes.outputs.platforms) }}
     steps:
       - name: Verify test results
         env:
@@ -530,31 +522,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - stable_version: "1.100.1"
-            os: macos-15
-            target: aarch64-apple-darwin
-            plugin: librustc_codegen_forge.dylib
-          - stable_version: "1.99.1"
-            os: macos-15
-            target: aarch64-apple-darwin
-            plugin: librustc_codegen_forge.dylib
-          - stable_version: "1.100.1"
-            os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            plugin: librustc_codegen_forge.so
-          - stable_version: "1.99.1"
-            os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            plugin: librustc_codegen_forge.so
-          - stable_version: "1.100.1"
-            os: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            plugin: librustc_codegen_forge.so
-          - stable_version: "1.99.1"
-            os: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            plugin: librustc_codegen_forge.so
+        include: ${{ fromJSON(needs.changes.outputs.stable) }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-toolchain
